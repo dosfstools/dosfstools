@@ -544,12 +544,12 @@ void read_boot(DOS_FS * fs)
 	struct boot_sector_16 *b16 = (struct boot_sector_16 *)&b;
 	if (b16->extended_sig == 0x29) {
 	    memmove(fs->label, b16->label, 11);
-	    fs->serial = b16->serial;
+	    fs->serial = le32toh(b16->serial);
 	}
     } else if (fs->fat_bits == 32) {
 	if (b.extended_sig == 0x29) {
 	    memmove(fs->label, &b.label, 11);
-	    fs->serial = b.serial;
+	    fs->serial = le32toh(b.serial);
 	}
     }
 
@@ -595,7 +595,7 @@ static void write_boot_label_or_serial(int label_mode, DOS_FS * fs,
 	if (label_mode)
 	    memmove(b16.label, label, 11);
 	else
-	    b16.serial = serial;
+	    b16.serial = htole32(serial);
 
 	fs_write(0, sizeof(b16), &b16);
     } else if (fs->fat_bits == 32) {
@@ -612,7 +612,7 @@ static void write_boot_label_or_serial(int label_mode, DOS_FS * fs,
 	if (label_mode)
 	    memmove(b.label, label, 11);
 	else
-	    b.serial = serial;
+	    b.serial = htole32(serial);
 
 	fs_write(0, sizeof(b), &b);
 	if (fs->backupboot_start)

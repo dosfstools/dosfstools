@@ -46,17 +46,21 @@ TESTS = referenceFAT12.mkfs              \
 	label-fat32_xp_label1.label                                \
 	label-fat32_xp_none_dosfslabel_label1.label                \
 	label-fat32_xp_none_mlabel_label1.label                    \
-	label-fat32_xp_none.label
+	label-fat32_xp_none.label                                  \
+	volid-fat12.volid                                          \
+	volid-fat16.volid                                          \
+	volid-fat32.volid
 
 
 XFAIL_TESTS = check-huge.fsck
 
-TEST_EXTENSIONS = .mkfs .fsck .label
+TEST_EXTENSIONS = .mkfs .fsck .label .volid
 MKFS_LOG_COMPILER = $(srcdir)/test-mkfs
 FSCK_LOG_COMPILER = $(srcdir)/test-fsck
 LABEL_LOG_COMPILER = $(srcdir)/test-label
+VOLID_LOG_COMPILER = $(srcdir)/test-volid
 
-dist_check_DATA = test-mkfs test-fsck test-label   \
+dist_check_DATA = test-mkfs test-fsck test-label test-volid \
 		  referenceFAT12.mkfs              \
 		  referenceFAT12.xxd               \
 		  referenceFAT16.mkfs              \
@@ -145,4 +149,7 @@ dist_check_DATA = test-mkfs test-fsck test-label   \
 		  label-fat32_xp_none_mlabel_label1.label                    \
 		  label-fat32_xp_none_mlabel_label1.xxd                      \
 		  label-fat32_xp_none.label                                  \
-		  label-fat32_xp_none.xxd
+		  label-fat32_xp_none.xxd                                    \
+		  volid-fat12.volid                                          \
+		  volid-fat16.volid                                          \
+		  volid-fat32.volid
