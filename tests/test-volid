@@ -1,0 +1,86 @@
+#!/bin/sh
+# Copyright (C) 2026  Todd Gill <tgill@redhat.com>
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.
+#
+#
+# This script expects a testname.volid file as its sole argument. That file
+# is sourced and must set ARGS (mkfs.fat options), SIZE (file system size
+# in kiB) and VOLID (volume ID as 8 lowercase hex digits).
+#
+# mkfs.fat stores the volume ID in little-endian byte order, as required
+# by the on-disk format, so an image created with "mkfs.fat -i VOLID" is
+# used as the reference. The test checks that "fatlabel -i" writes the
+# same bytes and reads the same value back on any host byte order.
+
+
+run_mkfs () {
+	$RUN "../src/mkfs.fat" "$@"
+}
+
+run_label () {
+	$RUN "../src/fatlabel" "$@"
+}
+
+run_fsck () {
+	$RUN "../src/fsck.fat" "$@"
+}
+
+
+if [ $# -ne 1 ]; then
+	echo "$0 called with wrong number of arguments"
+	exit 99
+fi
+testname=$(basename "$1" .volid)
+
+
+. "$1" || exit 99
+echo "Test $testname"
+
+# make sure there aren't files remaining from earlier run
+rm -f "${testname}.img" "${testname}.refimg" "${testname}.out"
+
+export SOURCE_DATE_EPOCH=1426325213
+run_mkfs -C -i "$VOLID" $ARGS "${testname}.refimg" $SIZE >/dev/null || exit 99
+run_mkfs -C -i 1234abcd $ARGS "${testname}.img" $SIZE >/dev/null || exit 99
+
+
+echo "Setting volume ID $VOLID with fatlabel..."
+run_label -i "${testname}.img" "$VOLID" || exit 99
+
+echo "Comparing with image created by mkfs.fat..."
+cmp "${testname}.img" "${testname}.refimg"
+success=$?
+if [ $success -eq 2 ]; then
+	# cmp reported error
+	exit 99
+fi
+
+echo "Reading volume ID with fatlabel..."
+run_label -i "${testname}.refimg" > "${testname}.out" || exit 99
+if [ "$(cat "${testname}.out")" != "$VOLID" ]; then
+	echo "*** Expected $VOLID, got $(cat "${testname}.out")"
+	[ $success -eq 0 ] && success=1
+fi
+
+echo "Testing fsck..."
+run_fsck -n "${testname}.img"
+success_fsck=$?
+if [ $success -eq 0 ]; then
+	success=$success_fsck
+fi
+
+
+rm -f "${testname}.img" "${testname}.refimg" "${testname}.out"
+exit $success
