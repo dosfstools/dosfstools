@@ -22,6 +22,7 @@ TESTS = referenceFAT12.mkfs              \
 	check-chain_to_other_file.fsck   \
 	check-circular_chain.fsck        \
 	check-duplicate_names.fsck       \
+	check-long_name_split_dir.fsck   \
 	check-dot_entries.fsck           \
 	check-huge.fsck                  \
 	check-label-different.fsck       \
@@ -97,6 +98,8 @@ dist_check_DATA = test-mkfs test-fsck test-label   \
 		  check-circular_chain.xxd         \
 		  check-duplicate_names.fsck       \
 		  check-duplicate_names.xxd        \
+		  check-long_name_split_dir.fsck   \
+		  check-long_name_split_dir.xxd    \
 		  check-dot_entries.fsck           \
 		  check-dot_entries.xxd            \
 		  check-huge.fsck                  \

@@ -198,8 +198,9 @@ static int bad_name(DOS_FILE * file)
     return 0;
 }
 
-static void lfn_remove(off_t from, off_t to)
+static void lfn_remove(off_t * lfn_offsets, int lfn_parts)
 {
+    int i;
     DIR_ENT empty;
 
     /* New dir entry is zeroed except first byte, which is set to 0xe5.
@@ -209,8 +210,8 @@ static void lfn_remove(off_t from, off_t to)
     memset(&empty, 0, sizeof(empty));
     empty.name[0] = DELETED_FLAG;
 
-    for (; from < to; from += sizeof(empty)) {
-	fs_write(from, sizeof(DIR_ENT), &empty);
+    for (i = 0; i < lfn_parts; ++i) {
+	fs_write(lfn_offsets[i], sizeof(DIR_ENT), &empty);
     }
 }
 
@@ -220,7 +221,7 @@ static void drop_file(DOS_FS * fs, DOS_FILE * file)
 
     MODIFY(file, name[0], DELETED_FLAG);
     if (file->lfn)
-	lfn_remove(file->lfn_offset, file->offset);
+	lfn_remove(file->lfn_offsets, file->lfn_parts);
     --n_files;
 }
 
@@ -266,7 +267,7 @@ static void auto_rename(DOS_FILE * file)
 	if (!walk) {
 	    fs_write(file->offset, MSDOS_NAME, file->dir_ent.name);
 	    if (file->lfn) {
-		lfn_remove(file->lfn_offset, file->offset);
+		lfn_remove(file->lfn_offsets, file->lfn_parts);
 		file->lfn = NULL;
 	    }
 	    return;
@@ -299,7 +300,7 @@ static void rename_file(DOS_FILE * file)
 	    if (file_cvt(walk, file->dir_ent.name)) {
 		fs_write(file->offset, MSDOS_NAME, file->dir_ent.name);
 		if (file->lfn) {
-		    lfn_remove(file->lfn_offset, file->offset);
+		    lfn_remove(file->lfn_offsets, file->lfn_parts);
 		    file->lfn = NULL;
 		}
 		return;
@@ -908,7 +909,7 @@ static void add_file(DOS_FS * fs, DOS_FILE *** chain, DOS_FILE * parent,
 	return;
     }
     new = qalloc(&mem_queue, sizeof(DOS_FILE));
-    new->lfn = lfn_get(&de, &new->lfn_offset);
+    new->lfn = lfn_get(&de, &new->lfn_offsets, &new->lfn_parts);
     new->offset = offset;
     memcpy(&new->dir_ent, &de, sizeof(de));
     new->next = new->first = NULL;
@@ -945,7 +946,8 @@ static int scan_dir(DOS_FS * fs, DOS_FILE * this, FDSC ** cp)
 	DOS_FILE file;
 
 	file.lfn = NULL;
-	file.lfn_offset = 0;
+	file.lfn_offsets = NULL;
+	file.lfn_parts = 0;
 	file.next = NULL;
 	file.parent = this;
 	file.first = NULL;
