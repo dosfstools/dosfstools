@@ -396,13 +396,14 @@ void lfn_add_slot(DIR_ENT * de, off_t dir_offset)
 
 /* This function is always called when de->attr != VFAT_LN_ATTR is found, to
  * retrieve the previously constructed LFN. */
-char *lfn_get(DIR_ENT * de, off_t * lfn_offset)
+char *lfn_get(DIR_ENT * de, off_t ** offsets, int * parts)
 {
     char *lfn;
     uint8_t sum;
     int i;
 
-    *lfn_offset = 0;
+    *offsets = NULL;
+    *parts = 0;
     if (de->attr == VFAT_LN_ATTR)
 	die("lfn_get called with LFN directory entry");
 
@@ -503,7 +504,9 @@ char *lfn_get(DIR_ENT * de, off_t * lfn_offset)
 	}
     }
 
-    *lfn_offset = lfn_offsets[0];
+    *parts = lfn_parts;
+    *offsets = qalloc(&mem_queue, lfn_parts * sizeof(off_t));
+    memcpy(*offsets, lfn_offsets, lfn_parts * sizeof(off_t));
     lfn = cnv_unicode(lfn_unicode, UNTIL_0, 1);
     lfn_reset();
     return (lfn);

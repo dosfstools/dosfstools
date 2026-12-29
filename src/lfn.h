@@ -29,7 +29,7 @@ void lfn_reset(void);
 void lfn_add_slot(DIR_ENT * de, off_t dir_offset);
 /* Process a dir slot that is a VFAT LFN entry. */
 
-char *lfn_get(DIR_ENT * de, off_t * lfn_offset);
+char *lfn_get(DIR_ENT * de, off_t ** offsets, int * parts);
 /* Retrieve the long name for the proper dir entry. */
 
 void lfn_check_orphaned(void);
